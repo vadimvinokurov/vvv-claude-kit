@@ -13,6 +13,7 @@ description: The general operating rules for the agent in all sessions. Use when
 
 - All information about the project — decisions, conventions, progress, architecture — must be written down in explicit md files inside the project.
 - No storing facts anywhere else: no relying on session context to "remember" them, no private notes outside the repo.
+- Do not use the agent's own persistent memory (harness auto-memory, session memory directories, internal recall) — nothing about the project is remembered "inside" the agent. Anything worth keeping goes to a project file.
 - If you learned something a future session needs, write it into the appropriate md file (CLAUDE.md, design.md, docs/) — don't assume the next session will see this conversation.
 - Any session must be able to understand the project from the repo alone.
 - If the project mandates another format for its knowledge (html, beads, issue trackers, dedicated files), use that format instead — the principle is explicit, project-local files, not md specifically.

@@ -42,6 +42,4 @@ These rules fix what must hold, not what to build with. The stack (language, fra
    - A rule-6 shot does not cover the fact of a real window: the actual size and min-clamps at open time, the titlebar/chrome, the build config's ACL/permissions, third-party plugin defaults. What the shot cannot see stays on the live check.
    - Between milestones, the whole-window demand is carried by composite screen goldens (whole-screen renders through the rule-6 sources, no window), and the live-check facts above are verified at milestones, not on every edit.
 
-**GUI companion.** For apps with a visual screen, the concrete pipeline for the visual halves of rules 6–7 — live component sources as the single design truth, offline acceptance via per-component × variant golden renders plus composite screens, the real window at milestones — is the `ui-development` skill. Read it together with this skill on any GUI app; nothing in it changes rules 1–6's logic layer or the text RPC.
-
 **Gate schedule pointer.** Between milestones, a task closes on one module-scoped gate — a single test file for the touched module, run from the right cwd; the full suite + linters run once, at the milestone/commit boundary; a rerun of an already green suite on unchanged code answers no real doubt. The full schedule with its traps lives in `token-economy` §4.

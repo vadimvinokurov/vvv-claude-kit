@@ -8,9 +8,9 @@ description: Use when a comparison against a stored golden fails — component o
 **Why this exists:** a golden mismatch answers no question by itself. Without a
 protocol an agent either silently overwrites goldens and buries a real
 regression, or stalls on studying the picture. The protocol makes the decision
-auditable and leaves a written trail. (Component/screen goldens live in
-`ui-development`; data goldens live in `testable-apps-development` rule 4.
-This protocol governs any of them.)
+auditable and leaves a written trail. (Data goldens live in
+`testable-apps-development` rule 4. This protocol governs any stored golden —
+component, composite, data or snapshot.)
 
 ## The protocol (order is physical, not stylistic)
 
@@ -34,8 +34,7 @@ This protocol governs any of them.)
 4. **Zero-diff but visibly changed means logic moved.** A 0.000% golden diff
    next to a visible change means the changed thing is not markup — the
    semantics changed elsewhere. The mismatch belongs to the logic tests;
-   stop rebaselining and run them. (For component goldens: the change is
-   logic, not markup — see `ui-development`.)
+   stop rebaselining and run them.
 
 5. **A brand-new state has no "before".** There is no diff to record for a
    first variant or first golden: its acceptance record is the task's
@@ -44,9 +43,7 @@ This protocol governs any of them.)
 
 ## Boundary
 
-- The traps table in `ui-development` covers the component-golden traps this
-  protocol inherits; the protocol applies wherever goldens exist — including
-  data/snapshot goldens from `testable-apps-development` rule 4 — and
-  cross-references back.
+- The protocol applies wherever goldens exist — including data/snapshot
+  goldens from `testable-apps-development` rule 4.
 - Re-running the suite after a rebaseline is spent only if it answers a real
   doubt (`token-economy` §4 applies unchanged).

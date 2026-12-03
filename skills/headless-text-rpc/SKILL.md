@@ -54,8 +54,4 @@ states the requirement; this skill carries its operating mechanics.)
 
 - `testable-apps-development` rule 6: this is its "text RPC — always" half,
   made operational.
-- `ui-development`: the golden harness drives screens into state through these
-  commands; `golden-rebaseline`'s triage assumes a check could have been run
-  through them. If a UI state cannot be reached by command, that is the bug
-  to fix first.
 - `token-economy` §4: capability checks run as the module gate while iterating.

@@ -1,6 +1,6 @@
 ---
 name: init-release-gate
-description: Use when the user asks to set up release gates, tag protection, or a release check for a project, or to init a release gate scans the repository, asks what a release must run via AskUserQuestion, installs release_gates.sh plus a project-local PreToolUse hook that refuses tag publication until the release-gates marker says ok:true for the current HEAD, and writes the Release rules into the project's CLAUDE.md.
+description: Run only when the user explicitly invokes /init-release-gate — never auto-triggered by keywords. Scans the repository, asks what a release must run via AskUserQuestion, installs release_gates.sh plus a project-local PreToolUse hook that refuses tag publication until the release-gates marker says ok:true for the current HEAD, and writes the Release rules into the project's CLAUDE.md.
 ---
 
 # Init Release Gate — install per-project release gates

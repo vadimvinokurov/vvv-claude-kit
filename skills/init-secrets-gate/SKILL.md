@@ -1,6 +1,6 @@
 ---
 name: init-secrets-gate
-description: Use when the user asks to protect secrets in a project, init a secrets gate, or set up secret guards (.env, keys, credentials): scans the project, asks the user via AskUserQuestion which findings to protect, then installs a per-project guard — a PreToolUse hook stopping the agent, a real git pre-commit hook stopping a human commit, a .gitignore merge and an informational CLAUDE.md section.
+description: Run only when the user explicitly invokes /init-secrets-gate — never auto-triggered by keywords. Scans the project, asks the user via AskUserQuestion which findings to protect, then installs a per-project guard — a PreToolUse hook stopping the agent, a real git pre-commit hook stopping a human commit, a .gitignore merge and an informational CLAUDE.md section.
 ---
 
 # Init Secrets Gate — install a per-project secrets guard

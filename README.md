@@ -40,12 +40,9 @@ being tagged. The same test list runs on GitHub Actions
 
 | Skill | Purpose |
 |---|---|
-| `testable-apps-development` | 7 rules of headless development: an app = a pure library + auto-generated UI, every feature accepted by commands with no screen. Triggers on any app/feature creation; a three-line exit check at the top of the skill disqualifies refactoring/bugfix work before the rules are read (that work follows the superpowers TDD cycle). |
 | `common-rules` | The operating rules for every session: never fabricate, think before coding, simplicity first, surgical changes, goal-driven execution, commit conventions, direct communication style, when to ask versus proceed. Injected into every session by the `load-common-rules` SessionStart hook; also trigger-based by description. |
-| `dual-path-oracle` | Obligations for every non-obvious optimization: the naive reference twin ships in the same changeset, a named equality test on identical inputs lives forever (deleting it is a violation), the speedup is measured and recorded; plain orchestration is the boundary rule, not a pass on the rest. |
-| `headless-text-rpc` | The operating mechanics behind `testable-apps-development` rule 6's text RPC: a capability and its check exist as a command before markup, button and command share one handler, argument typing lives at one boundary, test fakes repeat the real command shape, and the state snapshot is the acceptance ground. |
 | `release-gates` | A release tag is published only after the project's `release_gates.sh` ran green on the exact commit being tagged (marker file as evidence); the gate list is the script, never memory; after publication a CI failure is an environment-diff task, not another tag push. Installer: `release-tag-gate`; the template script and the project-local gate hook ship in that skill. |
-| `protect-secrets` | Per-project secrets guard: an installer skill that asks what to protect, copies the engine to the project's `.claude/hooks/protect_secrets.py` and registers a project-local PreToolUse hook in the project's `.claude/settings.json`. Default coverage: `.env`, `.env.*`, `*.pem`, `*.key`, `.secrets`/`.secret`; `.example`/`.template` stay allowed; git commits decided by the real index. No plugin hook — the guard lives in the project. |
+| `init-secrets-gate` | Per-project secrets guard, init-only: scans the project for secret-shaped files and directories, asks the user via AskUserQuestion which findings to protect (multi-select over concrete findings, free-form additions via "Other"; no default set — the engine's template ships empty), then compiles the confirmed set into the copied engine at `.claude/hooks/protect_secrets.py`, registers the PreToolUse hook in the project's `.claude/settings.json` (stops the agent) and installs the same engine as the project's real git pre-commit hook respecting `core.hooksPath` (stops the human at the terminal). A `.gitignore` merge and an informational `CLAUDE.md`/`AGENTS.md` section complete it; `.example`/`.template` always allowed. Unselected findings appear in the report only, installed nowhere. No plugin hook — the guard lives in the project. |
 | `release-tag-gate` | Per-project release gate: an installer skill that discovers gate commands, asks what a release must run (full suite → strict type check → interface tests → goldens by default), writes the project's `release_gates.sh` with filled `GATES` and installs the project-local tag hook; publication of a tag is refused until a green marker exists for the tagged commit. Companion protocol: `release-gates`. |
 
 ## Hooks
@@ -55,9 +52,10 @@ being tagged. The same test list runs on GitHub Actions
 | `load-session-rules` | SessionStart hook that injects the session rules into every session's context — `common-rules` (operating policy). Guaranteed present, not probabilistically triggered. |
 
 The plugin ships exactly one hook (`load-session-rules`); project-level
-guards are installed per project by the `protect-secrets` and
-`release-tag-gate` skills (engine copied into `.claude/hooks/`, registration
-merged into the project's `.claude/settings.json`).
+guards are installed per project by the `init-secrets-gate` and
+`release-tag-gate` skills (engine/script copied into `.claude/` or the
+project's hooks dir, registration merged into the project's
+`.claude/settings.json`).
 
 ## Structure
 

@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Project-local PreToolUse hook: blocks agent access to secrets.
+"""Project-local secrets guard: PreToolUse hook + git pre-commit check.
 
 Installed into the project by the /init-secrets-gate skill
-(.claude/hooks/protect_secrets.py, registered in the project's
-.claude/settings.json) for every Read/Grep/Glob/Write/Edit/Bash call.
-Reads the hook payload JSON on stdin; on denial prints a PreToolUse
+(.claude/hooks/protect_secrets.py): registered in the project's
+.claude/settings.json for every Read/Grep/Glob/Write/Edit/Bash call, and
+called with `--pre-commit` as the project's git pre-commit hook (the
+human at the terminal is guarded by the same engine).
+
+Stdin mode: reads the hook payload JSON; on denial prints a PreToolUse
 permission decision (exit 0), otherwise prints nothing and exits 0.
-Malformed input fails open silently.
+Malformed input fails open silently. `--pre-commit` mode: exits 1 with a
+message per protected staged path when the index holds a protected path,
+exits 0 otherwise; a git failure fails open.
 
 What is protected: exactly the set the user confirmed when the
 /init-secrets-gate skill installed this copy — it rewrites
@@ -330,7 +335,29 @@ def decide(payload):
     return allowed()
 
 
+def pre_commit_verdict(cwd):
+    """The git pre-commit check: (exit_code, protected staged paths).
+
+    Lists the staged tree (`git diff --cached --name-only`); a git failure
+    fails open (exit 0), consistent with the hook's ordinary-behavior
+    stance. Any staged protected path blocks the commit.
+    """
+    staged = git_output(["git", "diff", "--cached", "--name-only"], cwd)
+    if staged is None:
+        return 0, []
+    protected = [p for p in staged.splitlines() if is_protected_path(p)]
+    return (1 if protected else 0), protected
+
+
 def main():
+    if "--pre-commit" in sys.argv[1:]:
+        code, protected = pre_commit_verdict(os.getcwd())
+        for path in protected:
+            print(
+                f"commit blocked: protected secrets file staged: {path}",
+                file=sys.stderr,
+            )
+        return code
     try:
         payload = json.load(sys.stdin)
     except Exception:

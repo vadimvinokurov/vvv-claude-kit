@@ -439,6 +439,74 @@ class ScriptEndToEndTests(unittest.TestCase):
         self.assertEqual(proc.stdout, "")
 
 
+class PreCommitTests(unittest.TestCase):
+    """The --pre-commit CLI mode: the project's real git pre-commit hook.
+
+    Runs the patched engine copy (compiled canonical set) as a subprocess
+    with cwd = a real temporary git repository.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp_name = tempfile.mkdtemp()
+        cls.script = patched_script(
+            CANONICAL_PATTERNS, sorted(CANONICAL_DIRS), Path(cls.tmp_name)
+        )
+
+    def setUp(self):
+        self.tmp_repo = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp_repo.cleanup)
+        self.repo = Path(self.tmp_repo.name)
+        self._run("git", "init", "-q")
+        self._run("git", "config", "user.email", "t@example.com")
+        self._run("git", "config", "user.name", "t")
+        (self.repo / "README.md").write_text("ok\n")
+        self._run("git", "add", "README.md")
+        self._run("git", "commit", "-q", "-m", "init")
+        (self.repo / ".env").write_text("SECRET=1\n")
+        (self.repo / "src.txt").write_text("ok\n")
+        (self.repo / ".env.example").write_text("A=\n")
+
+    def _run(self, *args):
+        return subprocess.run(
+            args, cwd=self.repo, capture_output=True, text=True, check=True
+        )
+
+    def _stage(self, *args):
+        return self._run("git", "add", *args)
+
+    def run_pre_commit(self):
+        return subprocess.run(
+            [sys.executable, str(self.script), "--pre-commit"],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_staged_dotenv_blocks_commit(self):
+        self._stage(".env")
+        proc = self.run_pre_commit()
+        self.assertEqual(proc.returncode, 1, proc)
+        self.assertIn(".env", proc.stderr)
+
+    def test_staged_ordinary_file_passes(self):
+        self._stage("src.txt")
+        proc = self.run_pre_commit()
+        self.assertEqual(proc.returncode, 0, proc)
+        self.assertEqual(proc.stderr, "")
+        self.assertEqual(proc.stdout, "")
+
+    def test_nothing_staged_passes(self):
+        proc = self.run_pre_commit()
+        self.assertEqual(proc.returncode, 0, proc)
+        self.assertEqual(proc.stderr, "")
+
+    def test_staged_example_file_passes(self):
+        self._stage(".env.example")
+        proc = self.run_pre_commit()
+        self.assertEqual(proc.returncode, 0, proc)
+
+
 class WiringTests(unittest.TestCase):
     """The installer skill ships the engine and points at project settings."""
 

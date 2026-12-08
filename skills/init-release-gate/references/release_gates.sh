@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Release gates script — template shipped by the vvv-claude-kit plugin.
 #
-# Per skills/release-gates/SKILL.md: a project copies this script
-# (e.g. to the repo root as release_gates.sh), fills the GATES array with its
-# own release checks in release order, and runs it before publishing any tag.
+# Installed by the /init-release-gate skill: the project's copy (usually
+# at the repo root) carries the GATES array filled with the project's own
+# release checks in release order; it runs before any tag is published.
 #
-# The script runs every gate in order and, on success, writes the marker file
-# read by the kit's release-tag-gate hook (scripts/release-tag-gate.py):
+# The script runs every gate in order and, on success, writes the marker
+# file read by the kit's tag-gate hook (.claude/hooks/release_tag_gate.py):
 #   .release-gates/last-run.json  { "sha": <HEAD>, "ok": true, ... }
 # On a gate failure the marker is written with "ok": false and the run stops —
-# a tag published then will be refused by the hook.
+# a tag published then will be refused by the hook. The release rules live
+# in the project's CLAUDE.md Release section (written by the same skill).
 
 set -u
 

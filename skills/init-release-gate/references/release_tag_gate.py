@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Project-local PreToolUse hook: tag publication needs fresh green gates.
 
-Installed into the project by the /release-tag-gate skill
+Installed into the project by the /init-release-gate skill
 (.claude/hooks/release_tag_gate.py, registered in the project's
-.claude/settings.json) for Bash calls. Per skills/release-gates/SKILL.md and
-report-04 section 2.4: publishing a tag is allowed only when the project's
-release-gates script ran successfully on the CURRENT commit — its marker
-file .release-gates/last-run.json (written by scripts/release_gates.sh)
-carries {"sha": <HEAD>, "ok": true}. Otherwise the push is denied with the
-command to run. Local tag creation is not publication and stays allowed; a
-push of non-tag refs stays allowed.
+.claude/settings.json) for Bash calls. Publishing a tag is allowed only
+when the project's release-gates script ran successfully on the CURRENT
+commit — its marker file .release-gates/last-run.json (written by
+release_gates.sh) carries {"sha": <HEAD>, "ok": true}; the release rules
+live in the project's CLAUDE.md Release section, written by the
+/init-release-gate skill. Otherwise the push is denied with the
+command to run. Local tag creation is not publication and stays allowed;
+a push of non-tag refs stays allowed.
 
 Guards against ordinary agent behavior. Git failures fail open silently.
 Malformed input fails open silently. Tests: tests/test_release_tag_gate.py.

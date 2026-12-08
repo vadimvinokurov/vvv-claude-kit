@@ -46,12 +46,66 @@ def deny(decision):
     return decision.get("decision") == "deny"
 
 
-class EnginePathTests(unittest.TestCase):
-    """decide() on the file-giving tools."""
+# The set the /init-secrets-gate skill compiled into the engine on a canonical
+# install; tests configure modules with it the same way a real install does.
+CANONICAL_PATTERNS = [".env", ".env.*", "*.pem", "*.key"]
+CANONICAL_DIRS = {".secrets", ".secret"}
+
+
+def configure(mod, patterns, dirs):
+    mod.PROTECTED_FILE_PATTERNS = list(patterns)
+    mod.PROTECTED_DIR_NAMES = set(dirs)
+
+
+def patched_script(patterns, dirs, tmp):
+    """A copy of the engine with the compiled set substituted text-level."""
+    text = SCRIPT.read_text()
+    text = text.replace(
+        "PROTECTED_FILE_PATTERNS = []",
+        f"PROTECTED_FILE_PATTERNS = {list(patterns)!r}",
+    )
+    text = text.replace(
+        "PROTECTED_DIR_NAMES = set()",
+        f"PROTECTED_DIR_NAMES = {set(dirs)!r}",
+    )
+    out = tmp / "protect_secrets_patched.py"
+    out.write_text(text)
+    return out
+
+
+class CompiledSetTests(unittest.TestCase):
+    """The install-compiled set drives all matching; no built-in defaults."""
 
     @classmethod
     def setUpClass(cls):
         cls.mod = load_engine()
+
+    def test_custom_set_denies_its_paths(self):
+        configure(self.mod, ["credentials*.json"], {"vault"})
+        for p in ("conf/credentials-aws.json", "a/b/vault/x"):
+            result = decide(self.mod, "Read", {"file_path": p})
+            self.assertTrue(deny(result), f"{p}: {result}")
+
+    def test_custom_set_allows_unrelated_paths(self):
+        configure(self.mod, ["credentials*.json"], {"vault"})
+        for p in ("src/main.py", "token.py", ".env"):
+            result = decide(self.mod, "Read", {"file_path": p})
+            self.assertFalse(deny(result), f"{p}: {result}")
+
+    def test_empty_set_denies_nothing(self):
+        configure(self.mod, [], set())
+        for p in ("/repo/work/.env", "/repo/work/.secrets/db.txt"):
+            result = decide(self.mod, "Read", {"file_path": p})
+            self.assertFalse(deny(result), f"{p}: {result}")
+
+
+class EnginePathTests(unittest.TestCase):
+    """decide() on the file-giving tools under the canonical set."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_engine()
+        configure(cls.mod, CANONICAL_PATTERNS, CANONICAL_DIRS)
 
     def test_read_dotenv_at_root_is_denied(self):
         result = decide(self.mod, "Read", {"file_path": "/repo/work/.env"})
@@ -183,11 +237,12 @@ class EnginePathTests(unittest.TestCase):
 
 
 class EngineBashTests(unittest.TestCase):
-    """decide() on Bash tool calls."""
+    """decide() on Bash tool calls under the canonical set."""
 
     @classmethod
     def setUpClass(cls):
         cls.mod = load_engine()
+        configure(cls.mod, CANONICAL_PATTERNS, CANONICAL_DIRS)
 
     def test_cat_dotenv_is_denied(self):
         result = decide(self.mod, "Bash", {"command": "cat .env"})
@@ -241,12 +296,13 @@ class EngineBashTests(unittest.TestCase):
 class EngineGitTests(unittest.TestCase):
     """decide() on git add/commit: check the real index, not command text.
 
-    Runs a real temporary git repository.
+    Runs a real temporary git repository under the canonical set.
     """
 
     @classmethod
     def setUpClass(cls):
         cls.mod = load_engine()
+        configure(cls.mod, CANONICAL_PATTERNS, CANONICAL_DIRS)
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -320,6 +376,7 @@ class IndexScanTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.mod = load_engine()
+        configure(cls.mod, CANONICAL_PATTERNS, CANONICAL_DIRS)
 
     def test_detects_dotenv_in_status_output(self):
         out = "?? .env\nM  README.md\n"
@@ -339,11 +396,22 @@ class IndexScanTests(unittest.TestCase):
 
 
 class ScriptEndToEndTests(unittest.TestCase):
-    """The script itself: stdin JSON in, decision JSON or silence out."""
+    """The script itself: stdin JSON in, decision JSON or silence out.
+
+    Runs a patched copy: the script's compiled set is substituted exactly
+    the way the /init-secrets-gate skill rewrites a project copy.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp_name = tempfile.mkdtemp()
+        cls.script = patched_script(
+            CANONICAL_PATTERNS, sorted(CANONICAL_DIRS), Path(cls.tmp_name)
+        )
 
     def run_script(self, stdin_text):
         return subprocess.run(
-            [sys.executable, str(SCRIPT)],
+            [sys.executable, str(self.script)],
             input=stdin_text,
             capture_output=True,
             text=True,

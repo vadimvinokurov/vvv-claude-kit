@@ -1,40 +1,47 @@
 #!/usr/bin/env python3
 """Project-local PreToolUse hook: blocks agent access to secrets.
 
-Installed into the project by the /protect-secrets skill
+Installed into the project by the /init-secrets-gate skill
 (.claude/hooks/protect_secrets.py, registered in the project's
 .claude/settings.json) for every Read/Grep/Glob/Write/Edit/Bash call.
 Reads the hook payload JSON on stdin; on denial prints a PreToolUse
 permission decision (exit 0), otherwise prints nothing and exits 0.
 Malformed input fails open silently.
 
-What is protected (paths match any segment, `..` is resolved; new
-locations are added to this list by an explicit change, not heuristics):
-- files: `.env`, `.env.*`, `*.pem`, `*.key`  (e.g. `.env.local`, `server.pem`)
-- dirs:  `.secrets`, `.secret` — the folder and everything inside it
-- always allowed: files ending in `.example` / `.template` (e.g. `.env.example`)
+What is protected: exactly the set the user confirmed when the
+/init-secrets-gate skill installed this copy — it rewrites
+PROTECTED_FILE_PATTERNS / PROTECTED_DIR_NAMES below (the template ships
+them empty; a canonical install comment sits beside each). Paths match
+any path segment, `..` is resolved; a basename ending in `.example` or
+`.template` (e.g. `.env.example`) is always allowed.
 
 Rules: file-giving tools are denied by path; other Bash commands are
 denied when a token names a protected path; `git add/commit/rm/mv/cp/stash`
 are decided by the real git index (staged / dirty files), not by the
-command text, so a commit message mentioning `.env` stays allowed.
-For Grep/Glob *pattern* inputs (a regex, not a path), the `.env` family
-and the secret dirs stay protected, but the loose `*.pem`/`*.key` suffix
-check applies only when the token looks like a file selection (contains a
-glob/path character) — a plain code regex like `api\.key` must not be
-blocked. Guards against ordinary agent behavior, not adversarial
-obfuscation.
+command text, so a commit message mentioning a secret path stays allowed.
+For Grep *pattern* input (a content regex, not a file selection) only the
+protected dirs and the strict prefix part of the confirmed set apply
+(see pattern_segment_protected) — an ordinary code regex like `api\.key`
+must not be blocked by a `*.key` confirmation. Glob patterns are file
+selections and get the full check. Guards against ordinary agent
+behavior, not adversarial obfuscation.
 
 Tests: tests/test_protect_secrets.py (run `python3 tests/test_protect_secrets.py`).
 """
 
+import fnmatch
 import json
 import os
 import re
 import subprocess
 import sys
 
-PROTECTED_DIR_NAMES = {".secrets", ".secret"}
+# The protected set, compiled by the /init-secrets-gate skill at install
+# from the set the user confirmed (text-level edit of the project copy).
+# The template ships empty — no built-in defaults; a list comment shows a
+# canonical install for guidance:
+PROTECTED_FILE_PATTERNS = []  # e.g. [".env", ".env.*", "*.pem", "*.key"]
+PROTECTED_DIR_NAMES = set()  # e.g. {".secrets", ".secret"}
 SAFE_SUFFIXES = (".example", ".template")
 
 # Tools whose input is a path or pattern string. The `pattern` key of Grep
@@ -64,15 +71,22 @@ DENIED_TOOLS_FOR_BASH_MESSAGE = "Protected secrets path blocked: {what}"
 
 
 def name_protected(name):
-    """True if a single path component is a protected file name."""
+    """True if a single path component is a protected file name.
+
+    Matching is fnmatch against the install-compiled PROTECTED_FILE_PATTERNS
+    (case-sensitive regardless of platform); a `.example`/`.template` name
+    is always allowed first. A glob-style selection token (e.g. `*.env*`
+    from a Glob pattern input) is normalized by stripping edge `*` before a
+    second fnmatch attempt.
+    """
     if name.endswith(SAFE_SUFFIXES):
         return False
-    stem = name.strip("*")  # tolerate glob-style patterns like `.env*`, `*.pem`
-    if stem == ".env" or stem.startswith(".env."):
+    if any(fnmatch.fnmatchcase(name, p) for p in PROTECTED_FILE_PATTERNS):
         return True
-    if stem.endswith(".pem") or stem.endswith(".key"):
-        return True
-    return False
+    stripped = name.strip("*")
+    if stripped == name or stripped.endswith(SAFE_SUFFIXES):
+        return False
+    return any(fnmatch.fnmatchcase(stripped, p) for p in PROTECTED_FILE_PATTERNS)
 
 
 def path_segments(raw):
@@ -129,12 +143,39 @@ def pattern_mentions_protected_name(text):
 
 
 def pattern_segment_protected(segment):
+    """Grep-pattern check on one segment: dirs plus strict patterns only.
+
+    Strict check (a content regex, not a file selection): a pattern
+    applies strictly iff it is an exact literal (no wildcards) or of
+    form `L*` (one trailing `*`, no other wildcards) — a segment matches
+    strictly iff it is `base` or starts with `base + "."`. Suffix and
+    infix patterns (e.g. `*.pem`) never restrict a Grep content regex —
+    an ordinary code search for `api\\.key` must stay allowed. Dirs stay
+    protected in both modes.
+    """
     if segment in PROTECTED_DIR_NAMES:
         return True
-    stem = segment.strip("*")
-    if stem == ".env" or stem.startswith(".env."):
-        return True
+    for pattern in PROTECTED_FILE_PATTERNS:
+        base = pattern_base(pattern)
+        if base is not None and (
+            segment == base or segment.startswith(base + ".")
+        ):
+            return True
     return False
+
+
+def pattern_base(pattern):
+    """The prefix that drives the strict check for one pattern.
+
+    Exact literals (no wildcards) match themselves and their `.`-prefixed
+    children; `L*` matches `L` and `L.`-prefixed children; other shapes
+    (suffix `*X`, infix `A*B`, `?`) never restrict a content regex.
+    """
+    if "*" not in pattern and "?" not in pattern:
+        return pattern
+    if pattern.endswith("*") and "*" not in pattern[:-1] and "?" not in pattern:
+        return pattern[:-1]
+    return None
 
 
 def parse_porcelain(status_output):

@@ -42,7 +42,7 @@ After the selection: read the confirmed set back to the user in one line (patter
   ]
 }
 ```
-4. **Install the pre-commit hook** (guards the human): hooks directory = `git config core.hooksPath` when set, else `.git/hooks`. If a `pre-commit` file exists, read it and append the exec line at the top; never overwrite an existing hook. Otherwise create it with exactly:
+4. **Install the pre-commit hook** (guards the human): hooks directory = `git config core.hooksPath` when set, else `.git/hooks`. If a `pre-commit` file exists, never overwrite it — read it and insert one line immediately after the shebang: `python3 .claude/hooks/protect_secrets.py --pre-commit || exit 1` (the `|| exit 1` makes a blocking engine verdict abort the commit; without `exec` — an `exec` line would terminate the script there and silently disable the rest of the user's hook). If the script's very next line is an `exec` of its own, our line still runs first and its failure still blocks; report the composed layout to the user. Otherwise create the file with exactly:
 ```sh
 #!/bin/sh
 exec python3 .claude/hooks/protect_secrets.py --pre-commit

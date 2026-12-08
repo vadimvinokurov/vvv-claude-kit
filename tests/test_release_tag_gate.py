@@ -1,8 +1,8 @@
-"""Tests for the release-tag-gate hook engine (PreToolUse, Bash tag pushes).
+"""Tests for the release-gate hook engine (PreToolUse, Bash tag pushes).
 
 Runs a real temporary git repository: a tag is published only after the
 release-gates marker (.release-gates/last-run.json) carries ok:true for the
-current HEAD.
+current HEAD. The installer skill is /init-release-gate.
 """
 
 import importlib.util
@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SCRIPT = REPO / "skills" / "release-tag-gate" / "references" / "release_tag_gate.py"
+SCRIPT = REPO / "skills" / "init-release-gate" / "references" / "release_tag_gate.py"
 
 spec = importlib.util.spec_from_file_location("release_tag_gate", str(SCRIPT))
 mod = importlib.util.module_from_spec(spec)

@@ -1,46 +1,35 @@
 ---
-name: protect-secrets
-description: Use when the user asks to protect secrets in a project, set up secret guards, or secure credentials handling (.env, keys, .secrets): asks what to protect, copies the secrets-guard engine into the project (.claude/hooks/protect_secrets.py) and registers a project-local PreToolUse hook in the project's .claude/settings.json.
+name: init-secrets-gate
+description: Use when the user asks to protect secrets in a project, init a secrets gate, or set up secret guards (.env, keys, credentials): scans the project, asks the user via AskUserQuestion which findings to protect, then installs a per-project guard — a PreToolUse hook stopping the agent, a real git pre-commit hook stopping a human commit, a .gitignore merge and an informational CLAUDE.md section.
 ---
 
-# Protect Secrets — install a per-project secrets guard
+# Init Secrets Gate — install a per-project secrets guard
 
-**What this skill provisions:** a PreToolUse hook living **in the project**,
-not in any plugin: the engine at `.claude/hooks/protect_secrets.py` (copied
-from this skill's `references/protect_secrets.py`) registered in the
-project's `.claude/settings.json`. The plugin carries no hooks of its own.
+**What this skill provisions:** a hook-level secret guard living **in the
+project**, not in any plugin: the engine at `.claude/hooks/protect_secrets.py` (copied from this skill's `references/protect_secrets.py` with the user-confirmed set compiled in), a PreToolUse registration in the project's `.claude/settings.json` (stops the agent), and a real git pre-commit hook (stops the human at the terminal). A `.gitignore` merge and an informational `CLAUDE.md` section complete the install. Nothing generic: the protected set is exactly what the user confirms — the engine's template ships an empty set, and nothing is assumed on the agent's part.
 
-**What the engine covers by default** (paths match any path segment; `..`
-resolved):
+## Step 1 — scan before any question
 
-- files: `.env`, `.env.*`, `*.pem`, `*.key`
-- dirs: `.secrets`, `.secret` — the folder and everything inside it
-- always allowed: basenames ending in `.example` or `.template`
-- blocked across Read/Grep/Glob/Write/Edit and Bash; git commits are decided
-  by the real index, so a commit message mentioning `.env` stays allowed.
-- Guards against ordinary agent behavior, not adversarial obfuscation.
+Collect findings as candidates only, neither protected nor remembered:
 
-## Questionnaire (AskUserQuestion — only what the repo cannot decide)
+1. Files already matching obvious secret shapes: `.env*`, `*.pem`, `*.key`, `*.pem`-style vendor keys, `.secrets*/`, `.secret/` directories (case-sensitive, project-wide, respecting nothing but existence — a candidate may already be in `.gitignore`; say so in its option label).
+2. A bounded grep over project files for suspicious basenames: `*secret*`, `*credential*`, `*token*`, `id_rsa*`, `.netrc`, `*.p12` (exclude dependency/vendor directories and `.git`).
+3. A bounded grep for embedded secret-like constants: `(API_KEY|SECRET|TOKEN|PASSWORD|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*['"][^'"]+` in source files (exclude the same dirs; report the file, not the value — never quote the matched text into the questionnaire).
+4. Note the current `.gitignore` state: which candidates are already ignored.
 
-1. **Pattern set.** Offer the default set above as recommended; allow
-   extensions via "Other" (e.g. `credentials*.json`, `id_rsa*`, `*.p12`,
-   `.netrc`, `*.pem`-style vendor keys). Extensions are applied by editing
-   the copied engine's `name_protected()` / `PROTECTED_DIR_NAMES` before
-   (or after) installation — the template is editable project code.
-   `.example`/`.template` exceptions always stay.
-2. Nothing else: engine location, registration format and verification are
-   fixed steps below.
+Do not add patterns you did not find and the user did not name. The empty-scan case is normal: the questionnaire then has its pattern(s) typed by the user via "Other".
 
-## Install steps (exact)
+## Step 2 — questionnaire (AskUserQuestion, multiSelect)
 
-1. `mkdir -p .claude/hooks`, copy this skill's
-   `references/protect_secrets.py` → `.claude/hooks/protect_secrets.py`
-   (apply any extension patterns to the copy first).
-2. **Register in the project's `.claude/settings.json`** — merge, never
-   overwrite: read the file if it exists and preserve every key you did not
-   touch. Add to `hooks.PreToolUse` (create levels as needed; if a group with
-   the same matcher exists, append to its `hooks` array):
+Build one or more AskUserQuestion calls, `multiSelect: true`, with the scan findings as options (max 4 options per question — when more are found, split across several questions; every option shows the concrete found file or directory, not an abstract pattern). The user ticks what must be protected and may append free-form glob patterns or paths via "Other" (e.g. `credentials*.json`, `.netrc`). Findings the user does not tick are installed nowhere; they reappear only in the final report.
 
+After the selection: read the confirmed set back to the user in one line (patterns + dirs) and proceed — no second round unless the user wants edits.
+
+## Step 3 — install (exact, per confirmed set)
+
+1. `mkdir -p .claude/hooks`, copy this skill's `references/protect_secrets.py` → `.claude/hooks/protect_secrets.py`.
+2. **Compile the confirmed set into the copy** (Edit, text-level): `PROTECTED_FILE_PATTERNS` ← the confirmed file-pattern list; `PROTECTED_DIR_NAMES` ← the confirmed dir names. The template ships both empty — never "keep the defaults" or merge with any generic list: what is in the list must be exactly what the user confirmed.
+3. **Register the PreToolUse hook** in the project's `.claude/settings.json` — merge, never overwrite: read the file if it exists and preserve every key you did not touch. Add to `hooks.PreToolUse` (create levels as needed; if a group with the same matcher exists, append to its `hooks` array):
 ```json
 {
   "matcher": "Read|Grep|Glob|Write|Edit|Bash",
@@ -53,20 +42,32 @@ resolved):
   ]
 }
 ```
+4. **Install the pre-commit hook** (guards the human): hooks directory = `git config core.hooksPath` when set, else `.git/hooks`. If a `pre-commit` file exists, read it and append the exec line at the top; never overwrite an existing hook. Otherwise create it with exactly:
+```sh
+#!/bin/sh
+exec python3 .claude/hooks/protect_secrets.py --pre-commit
+```
+and `chmod +x` it.
+5. **Merge `.gitignore`:** add each confirmed path if absent (the exact line, no duplicates); never rewrite existing lines.
+6. **Append the informational section** to the project's `CLAUDE.md` (if absent, `AGENTS.md`; if both absent, create `CLAUDE.md`): the confirmed set, the engine and both hook locations, and that enforcement is mechanical at hook level — the section documents, it does not enforce. Merge idempotently (skip if the section already exists).
 
-3. **Verify with real calls** before reporting done:
-   `echo '{"tool_name":"Read","tool_input":{"file_path":".env"}}' | python3 .claude/hooks/protect_secrets.py`
-   → deny JSON on stdout; the same with `README.md` → empty output, exit 0.
-   Also one Bash probe (`cat .env` payload) → deny.
-4. Report: the protected pattern set, where the engine and the registration
-   live, the verify results, and that re-running this skill updates the copy
-   and merge idempotently.
+## Step 4 — verify with real calls
+
+1. Probe the engine stdin: an `echo` of the Read payload with a confirmed path → deny JSON on stdout; the same with a plain file (e.g. `README.md`) → empty output, exit 0.
+2. Probe the `.example`/`.template` exception on the confirmed set (e.g. if `env*` is confirmed): `X.example`/`X.template` → allowed.
+3. Probe Bash: a command naming a confirmed path (`cat <path>`) → deny.
+4. Probe the pre-commit hook as a human would: create a scratch file at a confirmed path, `git add` it, run the hooks-dir `pre-commit` executable → exit 1 with the file in stderr; unstage and remove the scratch file.
+5. `core.hooksPath`: the probe above must run through the same hooks dir resolved in install step 4.
+
+## Step 5 — report
+
+- The confirmed set (patterns and dirs) and every install location: engine, PreToolUse registration, pre-commit hook, `.gitignore` lines, `CLAUDE.md`/`AGENTS.md` section.
+- Probe results: commands and outputs, not claims.
+- **Scan findings the user did not select** — informational: they are not protected, and the report says so in one line each.
+- Idempotent re-run: re-running this skill rescan-and-reasks, recompiles the copy, and re-merges registration/`.gitignore`/docs without duplicates.
+- Removal: delete the PreToolUse group from `.claude/settings.json`, delete `.claude/hooks/protect_secrets.py`, remove the exec line (or the created `pre-commit` script) from the hooks dir, remove the `.gitignore` lines and the docs section.
 
 ## Relation to the other skills
 
-- `common-rules` §neverfabricate is session-side; this guard is
-  project-side and mechanical — it does not depend on the
-  agent's discipline.
-- Removal: delete the PreToolUse group from `.claude/settings.json` and the
-  `.claude/hooks/protect_secrets.py` file.
+- Session-side rules (`CLAUDE.md` of this kit) never replace this guard: the prohibition is mechanical, at hook level, for both the agent and the human.
 - Tests for the engine live in the plugin repo (`tests/test_protect_secrets.py`).

@@ -508,7 +508,13 @@ class PreCommitTests(unittest.TestCase):
 
 
 class WiringTests(unittest.TestCase):
-    """The installer skill ships the engine and points at project settings."""
+    """The installer skill ships the engine and points at project settings.
+
+    SKILL.md carries the whole install surface: AskUserQuestion
+    questionnaire over scan findings, the compiled engine, both hooks
+    (PreToolUse + real pre-commit), .gitignore and the informational
+    CLAUDE.md section.
+    """
 
     SKILL_FILE = REPO / "skills" / "init-secrets-gate" / "SKILL.md"
 
@@ -522,10 +528,26 @@ class WiringTests(unittest.TestCase):
             "skills/init-secrets-gate/references/protect_secrets.py is missing",
         )
 
+    def test_skill_is_init_secrets_gate(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("name: init-secrets-gate", text)
+
     def test_skill_registers_project_local_hook(self):
         text = self.SKILL_FILE.read_text()
         self.assertIn(".claude/settings.json", text)
         self.assertIn(".claude/hooks/protect_secrets.py", text)
+
+    def test_skill_installs_pre_commit_and_gitignore_and_rules(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("--pre-commit", text)
+        self.assertIn("core.hooksPath", text)
+        self.assertIn(".gitignore", text)
+        self.assertIn("CLAUDE.md", text)
+
+    def test_skill_questionnaire_is_scan_driven_multiselect(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("AskUserQuestion", text)
+        self.assertIn("multiSelect", text)
 
 
 if __name__ == "__main__":

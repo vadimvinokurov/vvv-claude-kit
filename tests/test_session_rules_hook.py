@@ -6,12 +6,15 @@ probabilistically triggered; no legacy files return.
 """
 
 import json
+import re
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
 SESSION_RULES = ["common-rules"]
+# every context-reset event must re-inject the rules (SessionStart sources)
+SESSION_START_SOURCES = ("startup", "resume", "clear", "compact", "fork")
 
 
 class SessionStartInjectionTests(unittest.TestCase):
@@ -32,6 +35,17 @@ class SessionStartInjectionTests(unittest.TestCase):
         joined = " ".join(self.hooks_for("SessionStart"))
         for skill in SESSION_RULES:
             self.assertIn(f"skills/{skill}/SKILL.md", joined)
+
+    def test_sessionstart_matcher_covers_every_reset_source(self):
+        matchers = [
+            group.get("matcher", "")
+            for group in self.data["hooks"].get("SessionStart", [])
+        ]
+        for source in SESSION_START_SOURCES:
+            self.assertTrue(
+                any(re.fullmatch(m, source) for m in matchers if m),
+                f"SessionStart matcher does not cover source {source!r}",
+            )
 
     def test_no_legacy_injections(self):
         joined = " ".join(self.hooks_for("SessionStart"))

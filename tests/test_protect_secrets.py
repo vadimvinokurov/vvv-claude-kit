@@ -1,8 +1,8 @@
 """Tests for the secrets-protection hook engine.
 
-The hook engine lives at skills/protect-secrets/references/protect_secrets.py
+The hook engine lives at skills/init-secrets-gate/references/protect_secrets.py
 (its project-local copy at .claude/hooks/protect_secrets.py is installed by
-the protect-secrets skill). It is a Claude Code
+the /init-secrets-gate skill). It is a Claude Code
 PreToolUse hook: it reads the hook JSON payload from stdin and either
 allows the tool call (silently, exit 0) or denies it (JSON decision on
 stdout, exit 0).
@@ -24,7 +24,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SCRIPT = REPO / "skills" / "protect-secrets" / "references" / "protect_secrets.py"
+SCRIPT = REPO / "skills" / "init-secrets-gate" / "references" / "protect_secrets.py"
 
 
 def load_engine():
@@ -374,16 +374,16 @@ class ScriptEndToEndTests(unittest.TestCase):
 class WiringTests(unittest.TestCase):
     """The installer skill ships the engine and points at project settings."""
 
-    SKILL_FILE = REPO / "skills" / "protect-secrets" / "SKILL.md"
+    SKILL_FILE = REPO / "skills" / "init-secrets-gate" / "SKILL.md"
 
     def test_skill_and_engine_files_exist(self):
         self.assertTrue(
             self.SKILL_FILE.is_file(),
-            "skills/protect-secrets/SKILL.md is missing",
+            "skills/init-secrets-gate/SKILL.md is missing",
         )
         self.assertTrue(
             SCRIPT.is_file(),
-            "skills/protect-secrets/references/protect_secrets.py is missing",
+            "skills/init-secrets-gate/references/protect_secrets.py is missing",
         )
 
     def test_skill_registers_project_local_hook(self):

@@ -100,5 +100,61 @@ class ReleaseTagGateTests(unittest.TestCase):
         )
 
 
+class WiringTests(unittest.TestCase):
+    """The installer skill ships the engine and states the install order."""
+
+    SKILL_FILE = REPO / "skills" / "init-release-gate" / "SKILL.md"
+
+    def test_skill_and_engine_files_exist(self):
+        self.assertTrue(
+            self.SKILL_FILE.is_file(),
+            "skills/init-release-gate/SKILL.md is missing",
+        )
+        self.assertTrue(
+            SCRIPT.is_file(),
+            "skills/init-release-gate/references/release_tag_gate.py is missing",
+        )
+
+    def test_skill_is_init_release_gate(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("name: init-release-gate", text)
+
+    def test_skill_installs_script_and_hook(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("release_gates.sh", text)
+        self.assertIn(".claude/hooks/release_tag_gate.py", text)
+        self.assertIn(".claude/settings.json", text)
+        self.assertIn("chmod +x", text)
+
+    def test_skill_gates_run_before_hook_registration(self):
+        # The intent is the install order: within the Install section the
+        # gates run (`bash release_gates.sh`) must precede the hook copy.
+        text = self.SKILL_FILE.read_text()
+        install_pos = text.index("Step 3 — install")
+        run_pos = text.index("bash release_gates.sh", install_pos)
+        hook_copy_pos = text.index("release_tag_gate.py", run_pos)
+        self.assertLess(
+            run_pos,
+            hook_copy_pos,
+            "install must run gates before registering the hook",
+        )
+
+    def test_zero_gates_stop_is_worded(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("nothing to gate", text)
+
+    def test_rules_section_is_claude_md_and_rewritten_on_update(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("CLAUDE.md", text)
+        self.assertIn("AGENTS.md", text)
+        self.assertNotIn("skip if", text)  # update mode replaces, never skips
+        self.assertIn("rewritten", text)
+
+    def test_questionnaire_uses_askuserquestion(self):
+        text = self.SKILL_FILE.read_text()
+        self.assertIn("AskUserQuestion", text)
+        self.assertIn("multiSelect", text)
+
+
 if __name__ == "__main__":
     unittest.main()

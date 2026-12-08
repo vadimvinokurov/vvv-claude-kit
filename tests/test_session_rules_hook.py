@@ -1,8 +1,7 @@
 """Wiring tests for the session-rules injection (SessionStart hook).
 
-Two SessionStart hooks inject the per-session rules into every session:
-common-rules (operating policy) and token-economy (cost rules and the
-spawn protocol). The rules are guaranteed present rather than
+The one SessionStart hook injects the per-session rules into every session:
+common-rules (operating policy). The rules are guaranteed present rather than
 probabilistically triggered; no legacy files return.
 """
 
@@ -12,7 +11,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-SESSION_RULES = ["common-rules", "token-economy"]
+SESSION_RULES = ["common-rules"]
 
 
 class SessionStartInjectionTests(unittest.TestCase):

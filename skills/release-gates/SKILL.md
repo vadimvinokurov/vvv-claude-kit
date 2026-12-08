@@ -46,8 +46,8 @@ until the script's marker is fresh.
 
 ## Relation to the other skills
 
-- `token-economy` §4: the full suite here is the milestone full run — local
-  release gates and CI run the same list; no rerun is spent unless it answers a
-  real doubt (env change, stale cache, flake).
-- A gate failure during iteration is a normal `token-economy` scoped run, not
+- The full suite here is the milestone full run — local release gates and
+  CI run the same list; no rerun is spent unless it answers a real doubt
+  (env change, stale cache, flake).
+- A gate failure during iteration is a normal scoped single-file run, not
   a release event.

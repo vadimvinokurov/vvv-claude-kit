@@ -31,11 +31,10 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 
 ## Development rules
 
-14. **Clean core + thin UI.** Business logic MUST NOT contain GLFW, ImGui, D3D or platform calls — interfaces only; UI is a thin layer on top.
-15. **UI is a thin wrapper.** The UI does not execute application logic itself: every user action calls the core API (RPC, method calls and so on — the project picks the concrete mechanism).
-16. **Testability without UI.** Everything the UI does MUST be verifiable without launching the UI — through the same API the UI uses; an action unverifiable through the API is a sign that logic settled in the UI layer. The acceptance mechanics — `docs/testing.md` ("Feature acceptance").
-17. **TDD (RED → GREEN → refactoring).** Any functionality change and every bug fix MUST start with a failing test reproducing the required behavior (RED), then minimal code to green (GREEN), then refactoring. The agent MUST NOT commit without a verified green run; the readiness report — commands and output, not claims.
+14. **TDD (RED → GREEN → refactoring).** Any functionality change and every bug fix MUST start with a failing test reproducing the required behavior (RED), then minimal code to green (GREEN), then refactoring. The agent MUST NOT commit without a verified green run; the readiness report — commands and output, not claims.
+15. **Clean core + thin UI.** Business logic MUST NOT contain GLFW, ImGui, D3D or platform calls — interfaces only; UI is a thin layer on top.
+16. **UI is a thin wrapper.** The UI does not execute application logic itself: every user action calls the core API (RPC, method calls and so on — the project picks the concrete mechanism).
+17. **Testability without UI.** Everything the UI does MUST be verifiable without launching the UI — through the same API the UI uses; an action unverifiable through the API is a sign that logic settled in the UI layer. The acceptance mechanics — `docs/testing.md` ("Feature acceptance").
 18. **Tests guard behavior.** A test is an invariant; it asserts relations, not exact values. The agent MUST NOT delete, weaken or skip a test to make the run green. The full standard — `agent-docs/testing.md`.
 19. **Optimization — with an oracle.** A non-trivial algorithm MUST be optimized in pairs (naive reference + equivalence test). Protocol — `agent-docs/testing.md`.
-20. **Golden files.** Golden tests — only for reproducing someone's result verbatim, where an invariant does not apply. Protocol (diff triage, rewrite) — `agent-docs/testing.md`.
-21. Never delete, weaken or skip a test to make the run green. It fails — fix it.
+20. Never delete, weaken or skip a test to make the run green. It fails — fix it.

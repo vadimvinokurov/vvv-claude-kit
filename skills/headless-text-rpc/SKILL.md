@@ -54,4 +54,4 @@ states the requirement; this skill carries its operating mechanics.)
 
 - `testable-apps-development` rule 6: this is its "text RPC — always" half,
   made operational.
-- `token-economy` §4: capability checks run as the module gate while iterating.
+- Capability checks run as the module gate while iterating.

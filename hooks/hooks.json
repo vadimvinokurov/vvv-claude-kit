@@ -7,11 +7,6 @@
             "type": "command",
             "command": "cat \"${CLAUDE_PLUGIN_ROOT}/skills/common-rules/SKILL.md\"",
             "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/skills/token-economy/SKILL.md\"",
-            "timeout": 15
           }
         ]
       }

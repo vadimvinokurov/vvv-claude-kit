@@ -3,7 +3,7 @@
 A personal collection of skills and hooks for Claude Code, designed as a
 companion to the `superpowers` plugin: superpowers owns the process pipelines,
 this kit carries the operating layer around them (rules, testability
-contracts, token economics, UI pipeline, release gates).
+contracts, release gates).
 
 ## Install
 
@@ -45,7 +45,6 @@ being tagged. The same test list runs on GitHub Actions
 | `dual-path-oracle` | Obligations for every non-obvious optimization: the naive reference twin ships in the same changeset, a named equality test on identical inputs lives forever (deleting it is a violation), the speedup is measured and recorded; plain orchestration is the boundary rule, not a pass on the rest. |
 | `headless-text-rpc` | The operating mechanics behind `testable-apps-development` rule 6's text RPC: a capability and its check exist as a command before markup, button and command share one handler, argument typing lives at one boundary, test fakes repeat the real command shape, and the state snapshot is the acceptance ground. |
 | `release-gates` | A release tag is published only after the project's `release_gates.sh` ran green on the exact commit being tagged (marker file as evidence); the gate list is the script, never memory; after publication a CI failure is an environment-diff task, not another tag push. Installer: `release-tag-gate`; the template script and the project-local gate hook ship in that skill. |
-| `token-economy` | Session-side cost rules: every turn is a billed request, so budget tasks, read narrowly (ranges, not files, unless structure is the decision), no shell-escaping edits (Edit/Write, second failed shell edit → rewrite), a gates schedule (scoped file runs while iterating, full suite at milestones, no reruns answering no doubt), the three-strikes kill on failure loops, and the spawn filter (delegate or stay inline) with the minimal spawn prompt contract. |
 | `protect-secrets` | Per-project secrets guard: an installer skill that asks what to protect, copies the engine to the project's `.claude/hooks/protect_secrets.py` and registers a project-local PreToolUse hook in the project's `.claude/settings.json`. Default coverage: `.env`, `.env.*`, `*.pem`, `*.key`, `.secrets`/`.secret`; `.example`/`.template` stay allowed; git commits decided by the real index. No plugin hook — the guard lives in the project. |
 | `release-tag-gate` | Per-project release gate: an installer skill that discovers gate commands, asks what a release must run (full suite → strict type check → interface tests → goldens by default), writes the project's `release_gates.sh` with filled `GATES` and installs the project-local tag hook; publication of a tag is refused until a green marker exists for the tagged commit. Companion protocol: `release-gates`. |
 
@@ -53,7 +52,7 @@ being tagged. The same test list runs on GitHub Actions
 
 | Hook | Purpose |
 |---|---|
-| `load-session-rules` | SessionStart hook that injects the session rules into every session's context — `common-rules` (operating policy) and `token-economy` (cost rules and the spawn protocol). Guaranteed present, not probabilistically triggered. |
+| `load-session-rules` | SessionStart hook that injects the session rules into every session's context — `common-rules` (operating policy). Guaranteed present, not probabilistically triggered. |
 
 The plugin ships exactly one hook (`load-session-rules`); project-level
 guards are installed per project by the `protect-secrets` and

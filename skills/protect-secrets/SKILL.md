@@ -64,8 +64,8 @@ resolved):
 
 ## Relation to the other skills
 
-- `common-rules` §neverfabricate and `token-economy` §3 are session-side;
-  this guard is project-side and mechanical — it does not depend on the
+- `common-rules` §neverfabricate is session-side; this guard is
+  project-side and mechanical — it does not depend on the
   agent's discipline.
 - Removal: delete the PreToolUse group from `.claude/settings.json` and the
   `.claude/hooks/protect_secrets.py` file.

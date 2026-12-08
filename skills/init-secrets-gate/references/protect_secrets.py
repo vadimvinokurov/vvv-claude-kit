@@ -338,14 +338,28 @@ def decide(payload):
 def pre_commit_verdict(cwd):
     """The git pre-commit check: (exit_code, protected staged paths).
 
-    Lists the staged tree (`git diff --cached --name-only`); a git failure
-    fails open (exit 0), consistent with the hook's ordinary-behavior
-    stance. Any staged protected path blocks the commit.
+    Lists the staged tree (`git diff --cached --name-status`); a git
+    failure fails open (exit 0), consistent with the hook's
+    ordinary-behavior stance. A staged deletion of a protected path is
+    remediation, not a leak — it never blocks the commit. Any other
+    staged protected path blocks it.
     """
-    staged = git_output(["git", "diff", "--cached", "--name-only"], cwd)
-    if staged is None:
+    status = git_output(
+        [
+            "git", "-c", "core.quotePath=false",
+            "diff", "--cached", "--name-status",
+        ], cwd,
+    )
+    if status is None:
         return 0, []
-    protected = [p for p in staged.splitlines() if is_protected_path(p)]
+    protected = []
+    for line in status.splitlines():
+        change, _, path = line.partition("\t")
+        path = path.rpartition("\t" if " -> " in path else "\t")[2].strip('"')
+        if change.lstrip("0123456789") == "D":
+            continue
+        if is_protected_path(path):
+            protected.append(path)
     return (1 if protected else 0), protected
 
 

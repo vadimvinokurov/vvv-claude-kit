@@ -506,6 +506,26 @@ class PreCommitTests(unittest.TestCase):
         proc = self.run_pre_commit()
         self.assertEqual(proc.returncode, 0, proc)
 
+    def test_staged_non_ascii_protected_path_blocks_commit(self):
+        # core.quotePath=false: an octal-quoted non-ASCII name must still
+        # match the compiled set (this bug shipped once — a human could
+        # commit a secret under a non-ASCII basename).
+        name = "секрет.pem"
+        (self.repo / name).write_text("-----BEGIN RSA PRIVATE KEY-----\n")
+        self._stage(name)
+        proc = self.run_pre_commit()
+        self.assertEqual(proc.returncode, 1, proc)
+        self.assertIn(name, proc.stderr)
+
+    def test_staged_deletion_of_protected_path_allows_remediation_commit(self):
+        # Removing a (once-committed) secret from tracking is cleanup; the
+        # gate must not veto it at the human hook.
+        self._stage(".env")
+        self._run("git", "commit", "-q", "-m", "oops")
+        self._run("git", "rm", "--cached", "-q", ".env")
+        proc = self.run_pre_commit()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
 
 class WiringTests(unittest.TestCase):
     """The installer skill ships the engine and points at project settings.

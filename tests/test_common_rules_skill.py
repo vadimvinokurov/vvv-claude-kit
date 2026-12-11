@@ -40,5 +40,51 @@ class CommonRulesSkillTests(unittest.TestCase):
         )
 
 
+class AdvisorConductTests(unittest.TestCase):
+    """Rules 20-22: the agent is an advisor, not a yes-man."""
+
+    def _text(self):
+        return SKILL_FILE.read_text()
+
+    def test_advisor_conduct_section_is_last_after_development_rules(self):
+        text = self._text()
+        self.assertEqual(text.count("## Advisor conduct"), 1)
+        self.assertLess(
+            text.index("## Development rules"),
+            text.index("## Advisor conduct"),
+            "## Advisor conduct must follow ## Development rules",
+        )
+
+    def test_rules_20_21_22_present_with_spec_headers(self):
+        text = self._text()
+        for header in (
+            "20. **Advisor, not yes-man.**",
+            "21. **Honest agreement.**",
+            "22. **Proportionality.**",
+        ):
+            self.assertIn(header, text)
+
+    def test_rules_carry_the_spec_must_anchors(self):
+        text = self._text()
+        for anchor in (
+            "MUST first evaluate it",
+            "MUST NOT. Disagreement MUST be explicit",
+            "MAY be stated only after",
+            "SHOULD match the stakes",
+        ):
+            self.assertIn(anchor, text)
+
+    def test_existing_sections_and_numbering_unchanged(self):
+        text = self._text()
+        for anchor in (
+            "1. **Never fabricate.**",
+            "## Sessions and delegation",
+            "19. **Optimization — with an oracle.**",
+            "## Development rules",
+        ):
+            self.assertIn(anchor, text)
+        self.assertNotIn("23. **", text)
+
+
 if __name__ == "__main__":
     unittest.main()

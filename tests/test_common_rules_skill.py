@@ -46,13 +46,18 @@ class AdvisorConductTests(unittest.TestCase):
     def _text(self):
         return SKILL_FILE.read_text()
 
-    def test_advisor_conduct_section_is_last_after_development_rules(self):
+    def test_advisor_conduct_section_is_the_last_section(self):
         text = self._text()
-        self.assertEqual(text.count("## Advisor conduct"), 1)
+        idx = text.index("## Advisor conduct")
         self.assertLess(
             text.index("## Development rules"),
-            text.index("## Advisor conduct"),
+            idx,
             "## Advisor conduct must follow ## Development rules",
+        )
+        self.assertNotIn(
+            "## ",
+            text[idx + 1:],
+            "## Advisor conduct must be the last section",
         )
 
     def test_rules_20_21_22_present_with_spec_headers(self):
@@ -73,6 +78,15 @@ class AdvisorConductTests(unittest.TestCase):
             "SHOULD match the stakes",
         ):
             self.assertIn(anchor, text)
+
+    def test_every_section_heading_is_preceded_by_a_blank_line(self):
+        lines = self._text().splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith("## "):
+                self.assertTrue(
+                    i == 0 or lines[i - 1] == "",
+                    f"heading {line!r} at line {i + 1} needs a blank line before it",
+                )
 
     def test_existing_sections_and_numbering_unchanged(self):
         text = self._text()

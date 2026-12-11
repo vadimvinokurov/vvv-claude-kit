@@ -39,7 +39,7 @@
 - Consumes: existing test constants `REPO`, `SKILL_FILE` in `tests/test_common_rules_skill.py`.
 - Produces: `AdvisorConductTests` test class; skill file containing rules 20–22 under `## Advisor conduct`. Task 2 relies on the file being green in all 4 gates.
 
-- [ ] **Step 1: Write the failing tests** — append to `tests/test_common_rules_skill.py`, before `if __name__ == "__main__":`:
+- [x] **Step 1: Write the failing tests** — append to `tests/test_common_rules_skill.py`, before `if __name__ == "__main__":`:
 
 ```python
 class AdvisorConductTests(unittest.TestCase):
@@ -88,12 +88,12 @@ class AdvisorConductTests(unittest.TestCase):
         self.assertNotIn("23. **", text)
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `python3 tests/test_common_rules_skill.py -v`
 Expected: the four `AdvisorConductTests` tests FAIL (no `## Advisor conduct` in SKILL.md, `text.index` raises ValueError), the three pre-existing tests PASS.
 
-- [ ] **Step 3: Implement — append the section at end of `skills/common-rules/SKILL.md`** (blank line after the last rule, then the section; the wording is the spec's, verbatim):
+- [x] **Step 3: Implement — append the section at end of `skills/common-rules/SKILL.md`** (blank line after the last rule, then the section; the wording is the spec's, verbatim):
 
 ```markdown
 ## Advisor conduct
@@ -119,12 +119,12 @@ These rules MUST NOT be inflated into a lecture on every request.
 
 Note: per kit document-format rule the paragraphs above are shown wrapped for the plan's readability only — in the file each rule is one paragraph on one line (no manual wrapping).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `python3 tests/test_common_rules_skill.py -v`
 Expected: 7 tests, all PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add skills/common-rules/SKILL.md tests/test_common_rules_skill.py
@@ -140,22 +140,22 @@ git commit -m "feat: advisor conduct rules 20-22 in common-rules"
 **Interfaces:**
 - Consumes: Task 1's green `tests/test_common_rules_skill.py`.
 
-- [ ] **Step 1: Bump the version** in `.claude-plugin/plugin.json` to `"version": "0.36.0"`, then verify the file still parses:
+- [x] **Step 1: Bump the version** in `.claude-plugin/plugin.json` to `"version": "0.36.0"`, then verify the file still parses:
 
 Run: `python3 -c "import json;json.load(open('.claude-plugin/plugin.json'));print('ok')"`
 Expected: `ok`
 
-- [ ] **Step 2: Run the release gates**
+- [x] **Step 2: Run the release gates**
 
 Run: `./release_gates.sh`
 Expected: all 4 gates green; `.release-gates/last-run.json` contains `"ok": true` and the SHA of the version-bump commit.
 
-- [ ] **Step 3: Commit the release**
+- [x] **Step 3: Commit the release**
 
 ```bash
 git add .claude-plugin/plugin.json
 git commit -m "v0.36.0: advisor conduct rules 20-22 in common-rules"
 ```
 
-- [ ] **Step 4: Rerun the gates on the release commit** (`./release_gates.sh` — the marker must be green for the exact HEAD being pushed; the tag-gate hook reads the same marker for any tag of this commit)
-- [ ] **Step 5: Push** — `git push origin main` (explicitly authorized by the operator: "добавляй и релизь версию"). Expected: `origin/main` at the v0.36.0 commit; after push, `/plugins` shows an Update button for the marketplace.
+- [x] **Step 4: Rerun the gates on the release commit** (`./release_gates.sh` — the marker must be green for the exact HEAD being pushed; the tag-gate hook reads the same marker for any tag of this commit)
+- [x] **Step 5: Push** — `git push origin main` (explicitly authorized by the operator: "добавляй и релизь версию"). Expected: `origin/main` at the v0.36.0 commit; after push, `/plugins` shows an Update button for the marketplace.
